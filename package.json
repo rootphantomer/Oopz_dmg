@@ -39,8 +39,10 @@
     "electron-builder": "^26.18.0"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "fast-uri": "^3.1.9",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.10",
+    "tar": "^8.0.2"
   },
   "build": {
     "appId": "cn.oopz.app",
