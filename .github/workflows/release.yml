@@ -72,9 +72,9 @@ jobs:
           echo "arm64_name=$(basename $ARM64_DMG)" >> $GITHUB_OUTPUT
           echo "x64_name=$(basename $X64_DMG)"     >> $GITHUB_OUTPUT
 
-      - name: Install legacy Electron 43.2.0
+      - name: Install legacy Electron 37.10.3
         run: |
-          npm install --save-dev --save-exact electron@43.2.0
+          npm install --save-dev --save-exact electron@37.10.3
           node node_modules/electron/install.js
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
@@ -84,14 +84,14 @@ jobs:
         run: |
           jq '
             .build.directories.output = "dist-legacy"
-            | .build.mac.artifactName = "Oopz-${version}-${arch}-macos12.${ext}"
+            | .build.mac.artifactName = "Oopz-${version}-${arch}-macos11.${ext}"
             | .build.extraMetadata = ((.build.extraMetadata // {}) + {"legacyMacOS": true})
           ' package.json > package.legacy.json
           mv package.legacy.json package.json
-          node -e "const p = require('./package.json'); if (p.devDependencies.electron !== '43.2.0' || p.build.extraMetadata.legacyMacOS !== true) process.exit(1)"
+          node -e "const p = require('./package.json'); if (p.devDependencies.electron !== '37.10.3' || p.build.extraMetadata.legacyMacOS !== true) process.exit(1)"
           npm run check
 
-      - name: Build legacy DMG (dual arch, macOS 12)
+      - name: Build legacy DMG (dual arch, macOS 11)
         run: npx electron-builder --mac dmg --x64 --arm64 --publish never
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
@@ -144,8 +144,8 @@ jobs:
             echo "|------|------|----------|----------|"
             echo "| \`${{ steps.artifacts.outputs.arm64_name }}\` | Apple Silicon (arm64) | macOS 13 | M1 / M2 / M3 / M4 系列 Mac |"
             echo "| \`${{ steps.artifacts.outputs.x64_name }}\` | Intel (x64) | macOS 13 | Intel 芯片 Mac |"
-            echo "| \`${{ steps.legacy_artifacts.outputs.arm64_name }}\` | Apple Silicon (arm64) | macOS 12 | M1 / M2 / M3 / M4 系列 Mac |"
-            echo "| \`${{ steps.legacy_artifacts.outputs.x64_name }}\` | Intel (x64) | macOS 12 | Intel 芯片 Mac |"
+            echo "| \`${{ steps.legacy_artifacts.outputs.arm64_name }}\` | Apple Silicon (arm64) | macOS 11 | M1 / M2 / M3 / M4 系列 Mac |"
+            echo "| \`${{ steps.legacy_artifacts.outputs.x64_name }}\` | Intel (x64) | macOS 11 | Intel 芯片 Mac |"
             echo ""
             if [ -n "$PREV_TAG" ]; then
               echo "### 更新日志"
@@ -160,9 +160,9 @@ jobs:
             echo ""
             echo "### 系统要求"
             echo ""
-            echo "**现版要求 macOS 13 (Ventura) 或更高版本；macOS 12 请下载文件名带 \`-macos12\` 的 legacy 包。**"
-            echo "现版内核为 Electron 45（\`LSMinimumSystemVersion = 13.0\`）；legacy 包使用 Electron 43.2.0（\`LSMinimumSystemVersion = 12.0\`）。"
-            echo "legacy 包刻意关闭自动更新，后续升级请到 Releases 手动下载；macOS 11 及更早系统请继续使用 v1.2.2：https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2"
+            echo "**现版要求 macOS 13 (Ventura) 或更高版本；macOS 11 / 12 请下载文件名带 \`-macos11\` 的 legacy 包。**"
+            echo "现版内核为 Electron 45（\`LSMinimumSystemVersion = 13.0\`）；legacy 包使用 Electron 37.10.3（\`LSMinimumSystemVersion = 11.0\`）。"
+            echo "legacy 包刻意关闭自动更新，后续升级请到 Releases 手动下载；macOS 10.15 及更早系统请继续使用 v1.2.2：https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2"
             echo ""
             echo "### 安装说明"
             echo ""

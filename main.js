@@ -6,7 +6,7 @@ const path = require('path')
 const fs = require('fs')
 const { isAllowedAppUrl, isAllowedExternalUrl, isPermissionAllowed } = require('./lib/security')
 
-// release workflow 为 macOS 12 legacy 包注入该标记；legacy 包不接入自动更新，避免拉到 macOS 13 现版
+// release workflow 为 macOS 11 legacy 包注入该标记；legacy 包不接入自动更新，避免拉到 macOS 13 现版
 const IS_LEGACY_MACOS_BUILD = require('./package.json').legacyMacOS === true
 
 // ── 常量 ───────────────────────────────────────────────────────────────
