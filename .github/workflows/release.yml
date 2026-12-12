@@ -161,7 +161,7 @@ jobs:
             echo "### 系统要求"
             echo ""
             echo "**现版要求 macOS 13 (Ventura) 或更高版本；macOS 12 请下载文件名带 \`-macos12\` 的 legacy 包。**"
-            echo "现版内核为 Electron 45（`LSMinimumSystemVersion = 13.0`）；legacy 包使用 Electron 43.2.0（`LSMinimumSystemVersion = 12.0`）。"
+            echo "现版内核为 Electron 45（\`LSMinimumSystemVersion = 13.0\`）；legacy 包使用 Electron 43.2.0（\`LSMinimumSystemVersion = 12.0\`）。"
             echo "legacy 包刻意关闭自动更新，后续升级请到 Releases 手动下载；macOS 11 及更早系统请继续使用 v1.2.2：https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2"
             echo ""
             echo "### 安装说明"
