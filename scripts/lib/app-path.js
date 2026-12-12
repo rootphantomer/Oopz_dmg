@@ -6,7 +6,10 @@
 const fs = require('fs')
 const path = require('path')
 
-const DIST_DIR = path.join(__dirname, '..', '..', 'dist')
+// OOPZ_DIST_DIR 供 release workflow 校验 legacy 构建产物（dist-legacy）使用
+const DIST_DIR = process.env.OOPZ_DIST_DIR
+  ? path.resolve(process.env.OOPZ_DIST_DIR)
+  : path.join(__dirname, '..', '..', 'dist')
 
 function findAppBinary () {
   if (!fs.existsSync(DIST_DIR)) {

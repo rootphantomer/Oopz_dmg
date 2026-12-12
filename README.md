@@ -5,6 +5,7 @@
     <a href="https://github.com/rootphantomer/Oopz_dmg/releases"><img src="https://img.shields.io/github/v/release/rootphantomer/Oopz_dmg?style=flat-square" alt="Latest release" /></a>
     <a href="https://github.com/rootphantomer/Oopz_dmg/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/rootphantomer/Oopz_dmg/ci.yml?branch=main&style=flat-square" alt="CI status" /></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-blue?style=flat-square" alt="macOS 13 or newer" />
+    <img src="https://img.shields.io/badge/macOS-12%2B%20legacy-orange?style=flat-square" alt="macOS 12+ legacy build" />
     <img src="https://img.shields.io/badge/Electron-45-0a9b8f?style=flat-square" alt="Electron 45" />
     <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license" />
   </p>
@@ -41,10 +42,14 @@ Oopz Desktop 是一个 Electron 壳，只负责窗口、权限、托盘、更新
 
 | 平台 | 包 | 说明 |
 | --- | --- | --- |
-| macOS 13+（Apple Silicon） | `Oopz-*-arm64.dmg` | M1 / M2 / M3 / M4 |
-| macOS 13+（Intel） | `Oopz-*-x64.dmg` | Intel Mac |
+| macOS 13+（Apple Silicon） | `Oopz-*-arm64.dmg` | M1 / M2 / M3 / M4，现版 Electron 45 |
+| macOS 13+（Intel） | `Oopz-*-x64.dmg` | Intel Mac，现版 Electron 45 |
+| macOS 12（Apple Silicon） | `Oopz-*-arm64-macos12.dmg` | Electron 43 legacy 包 |
+| macOS 12（Intel） | `Oopz-*-x64-macos12.dmg` | Electron 43 legacy 包 |
 
-从 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 下载对应架构的 DMG，双击打开后把 Oopz 拖进「应用程序」。最低系统版本来自 Electron 45 的 `LSMinimumSystemVersion = 13.0`；macOS 12 及更早系统请使用 [v1.2.2](https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2)。
+从 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 下载对应架构和系统版本的 DMG，双击打开后把 Oopz 拖进「应用程序」。现版最低系统版本来自 Electron 45 的 `LSMinimumSystemVersion = 13.0`；legacy 包由 Electron 43.2.0 构建，`LSMinimumSystemVersion = 12.0`。macOS 11 及更早系统仍请使用 [v1.2.2](https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2)。
+
+两套包共用 `cn.oopz.app` 作为 appId，同时安装会互相覆盖，请按系统版本二选一。
 
 > **macOS 安全提示**
 > 本应用**未签名**，也没有 Apple 公证。打包配置里的 `hardenedRuntime` 与 `entitlements` 因缺少 Developer ID 证书被 electron-builder 跳过，实际并未生效；隐私授权（TCC）按 cdhash 记录，换构建后可能重新弹窗。
@@ -55,6 +60,8 @@ Oopz Desktop 是一个 Electron 壳，只负责窗口、权限、托盘、更新
 ### 关于自动更新
 
 `electron-updater` 在 macOS 上依赖 Squirrel.Mac，而 Squirrel 要求更新包满足当前应用的签名要求。ad-hoc / 未签名构建的 cdhash 每次都会变，因此「下载完成 → 重启安装」可能停在最后一步，且错误只写入日志。若重启后版本号没变，请直接到 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 手动下载覆盖安装。
+
+macOS 12 的 legacy 包**明确禁用自动更新**：它与现版共用同一个 release，但最低系统不同，自动拉取 `latest-mac.yml` 会下到 macOS 13 现版。升级 legacy 包需手动下载新的 `-macos12.dmg`。
 
 ## 快速开始
 
@@ -112,7 +119,7 @@ git tag v1.x.y
 git push origin v1.x.y
 ```
 
-tag push 触发 `.github/workflows/release.yml`：构建双架构 DMG，连同 `latest-mac.yml` 与 `.blockmap` 一起发到 GitHub Release。`ci.yml` 在任意分支 push / PR 上跑 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版。所有 `actions/*` 都 pin 到 commit SHA，改动时须同步注释。
+tag push 触发 `.github/workflows/release.yml`：先构建现版 Electron 45 双架构 DMG，再临时切到 Electron 43.2.0 构建 macOS 12 legacy 双架构 DMG（产物带 `-macos12` 后缀，自动更新关闭），两套 DMG、`.blockmap` 与各自的更新描述文件一起发到同一个 GitHub Release。`ci.yml` 在任意分支 push / PR 上跑 `check → test:smoke → build → test:fuses → test:boot`，只验证不发版。所有 `actions/*` 都 pin 到 commit SHA，改动时须同步注释。
 
 ## 安全
 
@@ -175,4 +182,4 @@ npm run test:smoke
 
 ## 许可证
 
-MIT，见 `package.json`。仓库当前未附独立的 `LICENSE` 文件。
+MIT，见 [LICENSE](LICENSE)。

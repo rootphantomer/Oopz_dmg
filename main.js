@@ -6,6 +6,9 @@ const path = require('path')
 const fs = require('fs')
 const { isAllowedAppUrl, isAllowedExternalUrl, isPermissionAllowed } = require('./lib/security')
 
+// release workflow 为 macOS 12 legacy 包注入该标记；legacy 包不接入自动更新，避免拉到 macOS 13 现版
+const IS_LEGACY_MACOS_BUILD = require('./package.json').legacyMacOS === true
+
 // ── 常量 ───────────────────────────────────────────────────────────────
 const APP_URL = 'https://web.oopz.cn'
 const TRAY_ICON_PATH = path.join(__dirname, 'assets', 'trayTemplate.png')
@@ -414,7 +417,7 @@ function createTray () {
 
 // ── 自动更新 ──────────────────────────────────────────────────────────
 function setupAutoUpdater () {
-  if (process.env.NODE_ENV === 'development') return
+  if (process.env.NODE_ENV === 'development' || IS_LEGACY_MACOS_BUILD) return
 
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true
