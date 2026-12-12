@@ -2,183 +2,153 @@
 
 将 [web.oopz.cn](https://web.oopz.cn) 封装为 macOS 原生桌面应用。
 
-## 功能
+本分支（`feat/tauri-2`）以 **Tauri 2 + Rust + 系统 WKWebView** 实现为主；Electron 44 实现完整保留作对照与回退，两者共用仓库但互不干扰。仓库首页（默认分支）仍展示 Electron 版 README。
 
-- 🎙️ **语音通话**：自动授权麦克风与摄像头，网页按需申请，不提前打扰
-- 🖥️ **屏幕共享**：权限已放行；macOS 15+ 使用系统选择器，macOS 13/14 共享主屏
-- 🔄 **自动更新**：启动后静默检查更新，后台下载完成后推送通知。⚠️ 应用未签名，自动安装可能失败（见下方「关于自动更新」），失败时请手动下载新版
-- 📡 **断网提示**：网络断开时显示离线页面，恢复网络后可一键重新连接回首页
-- 📁 **文件下载**：下载文件时弹出保存对话框，不静默丢失
-- 📌 **系统托盘**：关闭窗口后最小化到菜单栏，后台运行
-- 🪟 **窗口状态记忆**：窗口位置和大小实时保存（防抖），崩溃后也能恢复
-- 🔢 **Dock 未读徽标**：标题含未读数时，Dock 图标显示红色角标
-- ⏱️ **加载超时保护**：8 秒未加载完成强制显示窗口，避免无限白屏
-- 🛡️ **崩溃自动恢复**：渲染进程崩溃时自动重试（60 秒内最多 3 次），防止无限循环
-- 🔒 **持久登录**：Cookie/Session 持久化，重启不丢失登录态
-- 🔗 **安全导航**：外部链接自动用系统浏览器打开，仅限 oopz.cn 域名
-- 🎨 **原生菜单**：屏蔽 Electron 默认菜单与开发者工具入口
-- 🚫 **单实例锁**：防止重复启动，已有窗口时自动聚焦
+## 功能（Tauri 2）
+
+- 🎙️ **语音通话**：麦克风 / 摄像头由网页按需申请，系统 TCC 文案写在 `src-tauri/Info.plist`
+- 🖥️ **屏幕共享**：由系统 WebKit 提供；WKWebView 不暴露 `display-capture` / `speaker-selection` 权限 API
+- 📁 **文件下载**：先写入应用数据目录临时文件，完成后弹系统保存对话框
+- 📌 **系统托盘**：关闭窗口后隐藏到菜单栏，托盘菜单可打开或退出
+- 🪟 **窗口状态记忆**：位置和大小 500ms 防抖保存，恢复时校验是否仍落在显示器范围内
+- 🔢 **Dock 未读徽标**：从页面标题提取未读数，显示系统徽标
+- 🔒 **持久登录**：页面运行在系统 WebView 中，Cookie / 站点数据跨启动保留
+- 🔗 **安全导航**：外链仅放行 `http/https/mailto/tel` 并交给系统浏览器；仅 `web.oopz.cn` / `oopz.cn` 可在应用内导航
+- 🛡️ **单实例**：重复启动自动聚焦已有窗口
+- ⏱️ **加载兜底**：启动时探测网络，离线加载本地 `ui/offline.html`；8 秒未加载完成强制显示窗口
+- 🚫 **未移植**：自动更新、渲染进程崩溃恢复、`did-fail-load` 事件监听
 
 ## 安装
 
-> **📋 系统要求：macOS 13 (Ventura) 或更高版本**
->
-> 自 v1.3.0 起，内核升级至 Electron 44，最低系统版本由 macOS 10.15 提升至 **macOS 13**。
-> macOS 12 及更早的系统请继续使用 [v1.2.2](https://github.com/rootphantomer/Oopz_dmg/releases/tag/v1.2.2)——v1.3.0 起在 macOS 12 上无法启动（应用 bundle 的 `LSMinimumSystemVersion` 为 `13.0`）。
+> **系统要求：macOS 13 (Ventura) 或更高版本。**
 
-下载 DMG 后，双击打开，将 Oopz 拖入「应用程序」文件夹。
+本地构建：`npm run tauri:build` 生成 DMG，双击打开后把 Oopz 拖入「应用程序」。仓库 Releases 中现有的 `Oopz-*-arm64.dmg` / `Oopz-*-x64.dmg` 仍是 Electron 版。
 
 > **⚠️ macOS 安全提示**
-> 本应用**未签名**：既没有 Apple Developer ID 证书，也没有做 ad-hoc 重签。因此：
-> - 打包配置里的 `hardenedRuntime` 与 `entitlements` 因缺少证书被跳过，实际**未生效**；
-> - 没有 Apple 公证（notarization），首次打开时 Gatekeeper 会拦截；
-> - 未签名应用的隐私授权（TCC）按 cdhash 记录，更换构建后可能重新弹麦克风授权。
+> 应用未签名，没有 Apple Developer ID 证书，也没有公证（notarization）。Tauri 产物为 ad-hoc 签名，首次打开会触发 Gatekeeper 拦截；隐私授权（TCC）按 cdhash 记录，更换构建后可能重新弹麦克风授权。
 >
 > 解决方法（二选一）：
-> 1. **推荐**：右键点击 Oopz.app → 选择「打开」→ 在弹窗中再次点击「打开」
+> 1. **推荐**：右键点击 Oopz.app → 「打开」→ 弹窗中再次点击「打开」
 > 2. 进入 **系统设置 → 隐私与安全性**，找到「已阻止使用 Oopz…」的提示，点击「仍要打开」
 
-### 关于自动更新
-
-`electron-updater` 在 macOS 上依赖 Squirrel.Mac 安装更新，而 Squirrel 要求新版本满足当前应用的代码签名要求。本应用未签名，因此「下载完成 → 点击重启安装」这一步可能失败，且失败只会写进日志、界面上没有提示。
-
-如果重启后版本号没有变化，请直接到 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 手动下载覆盖安装。
-
-## 下载
-
-前往 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 下载最新版本。
-
-| 文件 | 架构 | 适用机型 |
-|------|------|----------|
-| `Oopz-*-arm64.dmg` | Apple Silicon (arm64) | M1 / M2 / M3 / M4 系列 Mac |
-| `Oopz-*-x64.dmg` | Intel (x64) | Intel 芯片 Mac |
+Tauri 版暂无自动更新。新版本请到 [Releases](https://github.com/rootphantomer/Oopz_dmg/releases) 手动下载覆盖安装。
 
 ## 开发
 
 ```bash
-# 安装依赖（首次）
+# 安装依赖（首次，含 @tauri-apps/cli）
 npm install
 
 # 开发运行
-npm start
+npm run tauri:dev
 
-# 语法检查（含 offline.html 内联脚本）
-npm run check
-
-# 离线页冒烟测试
-npm run test:smoke
+# Rust 类型检查 / 单测
+npm run tauri:check
+npm run tauri:test
 ```
+
+需要 Rust 工具链与 Xcode Command Line Tools。`tauri:test` 覆盖 URL 白名单、权限白名单与未读徽标提取（4 项）。
 
 ## 打包
 
 ```bash
-npm run build      # 仅生成 .app 目录（最快，用于自测）
-npm run build:dmg  # 生成 DMG 安装包（x64 + arm64）
+npm run tauri:build            # 当前架构 .app / .dmg
+npm run tauri:build:universal  # 通用二进制（x64 + arm64）
 ```
 
-输出在 `dist/` 目录。
+输出在 `src-tauri/target/<profile>/bundle/{macos,dmg}/`。通用打包前先安装目标：
 
-## 发布
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+```
 
-通过 Git Tag 触发 GitHub Actions 自动构建并发布 Release：
+Tauri 版尚未接入 CI / Release 流水线；tag 触发的自动发版仍只覆盖 Electron 版。
+
+## 项目结构
+
+```
+oopz/
+├── src-tauri/
+│   ├── src/
+│   │   ├── main.rs            # 窗口、托盘、菜单、权限、下载、徽标、离线兜底
+│   │   ├── security.rs        # URL / 权限白名单（纯函数 + 单测）
+│   │   └── window_state.rs    # 窗口状态持久化与多屏边界校验
+│   ├── tauri.conf.json        # Tauri 2 配置（bundle / 最低系统版本）
+│   ├── capabilities/
+│   │   └── default.json       # 仅本地页面可用 core:default + opener:default；远程站点无 IPC 权限
+│   ├── Info.plist             # 麦克风 / 摄像头 TCC 文案（构建时自动合并）
+│   ├── entitlements.plist     # 音频 / 摄像头 / 网络 / 文件读写
+│   ├── icons/                 # App 与托盘图标
+│   ├── Cargo.toml / Cargo.lock
+│   └── gen/schemas/           # Tauri CLI 生成的权限 schema
+├── ui/
+│   ├── index.html             # 占位前端入口
+│   └── offline.html           # 离线提示页（重试目标为页面内常量）
+├── main.js                    # Electron 主进程（保留）
+├── lib/security.js            # Electron 侧 URL / 权限判定（保留）
+├── offline.html               # Electron 侧离线页（保留）
+├── scripts/                   # Electron 侧检查 / 冒烟 / 图标脚本（保留）
+└── .github/workflows/         # Electron 侧 CI 与 Release（保留）
+```
+
+窗口状态文件位于 `~/Library/Application Support/Oopz/window-state.json`，可手动删除恢复默认窗口大小。
+
+## 自定义图标
+
+Tauri 版替换 `src-tauri/icons/` 下的文件：
+
+| 文件 | 用途 | 规格 |
+|------|------|------|
+| `icon.png` | App 图标源文件 | 1024x1024 PNG 推荐 |
+| `icon.icns` | macOS App 图标 | 由 icon.png 转换为 icns |
+| `trayTemplate.png` | 托盘图标 | 16x16 黑色模板图标 |
+| `trayTemplate@2x.png` | 托盘图标 Retina | 32x32 黑色模板图标 |
+
+托盘图标依赖 `Template` 命名让 macOS 自动反色；代码里另用 Tauri 的 `icon_templated` 显式声明为模板图，避免打包后资源名变化导致失效。
+
+Electron 版图标仍在 `assets/`，生成方式：
+
+```bash
+python3 scripts/gen_icons.py
+iconutil -c icns assets/icon.iconset -o assets/icon.icns
+```
+
+## 与 Electron 版的差异
+
+| 能力 | Tauri 2（本分支主线） | Electron 44（保留实现） |
+|------|----------------------|--------------------------|
+| WebView | 系统 WKWebView，不随应用打包 | Chromium，随应用打包 |
+| 自动更新 | 未移植，手动下载 | `electron-updater`，未签名时安装可能失败 |
+| 屏幕共享 | 系统 WebKit 自行处理 | 15+ 系统选择器，13/14 共享主屏 |
+| 崩溃恢复 | 无等价 API | 渲染进程崩溃自动重试，60s 内最多 3 次 |
+| 离线检测 | 启动时 DNS + TCP 探测，加载本地离线页 | `did-fail-load` 事件触发离线页 |
+| 下载 | 临时文件 + 系统保存对话框 | 直接下载到默认目录 + 保存对话框 |
+| 最低系统版本 | macOS 13 | macOS 13 |
+| 打包 | Tauri CLI（`.app` / `.dmg`） | electron-builder（x64 + arm64 DMG） |
+
+## Electron 版（保留）
+
+开发、打包与发布命令保持原样：
+
+```bash
+npm start          # 开发运行
+npm run check      # 语法检查 + 权限矩阵断言
+npm run test:smoke # 离线页冒烟测试
+npm run build      # 仅生成 .app 目录
+npm run build:dmg  # 生成 x64 + arm64 DMG
+```
+
+发布仍由 tag 触发：
 
 ```bash
 git tag v1.x.y
 git push origin v1.x.y
 ```
 
-CI 会自动：
-1. 构建 arm64 + x64 双架构 DMG（单次构建，不分步运行）
-2. 上传 DMG 安装包及自动更新元数据（`latest-mac.yml` + 增量包）
-3. 创建 GitHub Release 并生成更新日志
-
-发布后，存量用户启动 App 后会静默检测到新版本并自动下载（能否自动安装取决于代码签名，见上文「关于自动更新」）。
-
-## 项目结构
-
-```
-oopz/
-├── main.js              # Electron 主进程（窗口、托盘、权限、自动更新、离线页、文件下载、Dock 徽标）
-├── preload.js           # 预加载脚本（安全隔离）
-├── lib/
-│   └── security.js      # URL / 权限判定（纯函数，可单测）
-├── offline.html         # 离线提示页（loadFile 加载，重试目标为页面内常量）
-├── package.json         # 项目配置 & electron-builder 配置
-├── build/
-│   └── entitlements.mac.plist  # hardened runtime entitlement（JIT / 网络 / 文件选择）
-├── scripts/
-│   ├── gen_icons.py           # 图标生成脚本
-│   ├── check-offline.js       # offline.html 内联脚本语法校验
-│   ├── check-permissions.js   # 权限矩阵 / URL 白名单断言
-│   ├── smoke-offline.js       # 离线页冒烟测试（Electron 内跑）
-│   ├── check-fuses.js         # 校验打包产物的 Electron Fuses
-│   └── check-boot.js          # 启动打包产物确认不崩
-├── .github/
-│   └── workflows/
-│       ├── ci.yml       # push/PR 验证（check + smoke + build + fuses + boot）
-│       └── release.yml  # tag 触发 → 构建 DMG → 发 Release
-├── assets/
-│   ├── icon.icns              # macOS App 图标
-│   ├── icon.png               # 512x512 PNG 图标
-│   ├── trayTemplate.png       # 托盘图标 16x16（自动适配深/浅色）
-│   └── trayTemplate@2x.png   # 托盘图标 32x32（Retina）
-```
-
-> 窗口状态文件位于 `~/Library/Application Support/Oopz/window-state.json`，可手动删除恢复默认窗口大小。
-
-## 自定义图标
-
-替换 `assets/` 下的图标文件即可：
-
-| 文件 | 用途 | 规格 |
-|------|------|------|
-| `icon.png` | App 图标源文件 | 512x512 或 1024x1024 PNG |
-| `icon.icns` | macOS App 图标 | 可由 icon.png 自动生成 |
-| `trayTemplate.png` | 托盘图标 | 16x16 黑色模板图标 |
-| `trayTemplate@2x.png` | 托盘图标 Retina | 32x32 黑色模板图标 |
-
-> 托盘图标使用 Template 命名（文件名含 `Template`），macOS 会自动根据深色/浅色模式反色。
-
-重新生成 `.icns`：
-
-```bash
-# 1. 替换 assets/icon.png 为你的图标（1024x1024 推荐）
-# 2. 运行生成脚本
-python3 scripts/gen_icons.py
-# 3. 转换 icns
-iconutil -c icns assets/icon.iconset -o assets/icon.icns
-```
+CI 构建双架构 DMG 并上传 `latest-mac.yml` + blockmap，创建 GitHub Release。自动安装能否成功取决于代码签名（见上文）。
 
 ## 技术栈
 
-- [Electron](https://www.electronjs.org/) 44
-- [electron-builder](https://www.electronjs.org/builder) 26
-- [electron-updater](https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater) 6
+- 主线：[Tauri](https://v2.tauri.app/) 2 + Rust 1.77+，系统 WKWebView
+- 保留：[Electron](https://www.electronjs.org/) 44 + [electron-builder](https://www.electronjs.org/builder) 26 + [electron-updater](https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater) 6
 - 目标平台：macOS（x64 + arm64）
-
-## Tauri 2 分支（`feat/tauri-2`）
-
-同一仓库内的另一套实现：Tauri 2 + Rust 后端 + 系统 WKWebView，前端仍全部由 `web.oopz.cn` 提供。Electron 脚本保持原样，两者互不影响。
-
-```bash
-npm install                    # 安装 @tauri-apps/cli
-npm run tauri:dev              # 开发运行
-npm run tauri:check            # cargo check --all-targets
-npm run tauri:test             # 4 个纯函数单测（URL / 权限 / 徽标）
-npm run tauri:build            # 打包 .app / .dmg（当前架构）
-npm run tauri:build:universal  # 通用二进制；先执行两条 rustup target add
-```
-
-通用打包需先安装目标：`rustup target add aarch64-apple-darwin x86_64-apple-darwin`。
-
-代码入口：`src-tauri/src/main.rs`（窗口、托盘、菜单、权限、下载、徽标）；`src-tauri/src/security.rs`（URL / 权限白名单，含单测）；`src-tauri/src/window_state.rs`（窗口状态持久化）；`ui/offline.html`（离线页）。
-
-已移植：单实例、托盘隐藏 / 退出、窗口状态（500ms 防抖 + 多屏边界校验）、白名单导航与外链、麦克风 / 摄像头权限、下载保存对话框、Dock 未读徽标、登录态持久化、8 秒强制显示、离线页、原生菜单。
-
-与 Electron 版的已知差异：
-
-- 自动更新未移植，更新仍需到 Releases 手动下载。
-- WKWebView 不提供 `display-capture` / `speaker-selection` 权限 API，屏幕共享与输出设备选择交给系统 WebKit 自身处理。
-- 渲染进程崩溃恢复与 `did-fail-load` 无直接等价 API；启动时改用 DNS + TCP 探测判断网络，离线时加载 `ui/offline.html`。
-- 下载先落到应用数据目录的临时文件，完成后弹系统保存对话框，不再静默写入下载目录。
-- 最低系统版本同为 macOS 13。
