@@ -155,3 +155,30 @@ iconutil -c icns assets/icon.iconset -o assets/icon.icns
 - [electron-builder](https://www.electronjs.org/builder) 26
 - [electron-updater](https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater) 6
 - 目标平台：macOS（x64 + arm64）
+
+## Tauri 2 分支（`feat/tauri-2`）
+
+同一仓库内的另一套实现：Tauri 2 + Rust 后端 + 系统 WKWebView，前端仍全部由 `web.oopz.cn` 提供。Electron 脚本保持原样，两者互不影响。
+
+```bash
+npm install                    # 安装 @tauri-apps/cli
+npm run tauri:dev              # 开发运行
+npm run tauri:check            # cargo check --all-targets
+npm run tauri:test             # 4 个纯函数单测（URL / 权限 / 徽标）
+npm run tauri:build            # 打包 .app / .dmg（当前架构）
+npm run tauri:build:universal  # 通用二进制；先执行两条 rustup target add
+```
+
+通用打包需先安装目标：`rustup target add aarch64-apple-darwin x86_64-apple-darwin`。
+
+代码入口：`src-tauri/src/main.rs`（窗口、托盘、菜单、权限、下载、徽标）；`src-tauri/src/security.rs`（URL / 权限白名单，含单测）；`src-tauri/src/window_state.rs`（窗口状态持久化）；`ui/offline.html`（离线页）。
+
+已移植：单实例、托盘隐藏 / 退出、窗口状态（500ms 防抖 + 多屏边界校验）、白名单导航与外链、麦克风 / 摄像头权限、下载保存对话框、Dock 未读徽标、登录态持久化、8 秒强制显示、离线页、原生菜单。
+
+与 Electron 版的已知差异：
+
+- 自动更新未移植，更新仍需到 Releases 手动下载。
+- WKWebView 不提供 `display-capture` / `speaker-selection` 权限 API，屏幕共享与输出设备选择交给系统 WebKit 自身处理。
+- 渲染进程崩溃恢复与 `did-fail-load` 无直接等价 API；启动时改用 DNS + TCP 探测判断网络，离线时加载 `ui/offline.html`。
+- 下载先落到应用数据目录的临时文件，完成后弹系统保存对话框，不再静默写入下载目录。
+- 最低系统版本同为 macOS 13。
